@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#142a24">
+<title>Fed Chair · Macroeconomics</title>
+<style>
+  :root {
+    color-scheme: light;
+    font-family: system-ui, sans-serif;
+    --ink: #172923;
+    --muted: #506259;
+    --paper: #f3f4ec;
+    --line: #d2dad0;
+    --dark: #142a24;
+    --mint: #a7efbe;
+    --gold: #e8bc79;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 100vw; height: 100dvh; overflow: hidden; touch-action: manipulation; }
+  body { background: var(--paper); color: var(--ink); display: grid; grid-template-rows: 67px minmax(0, 1fr); }
+  h1, h2, p, dl, dt, dd, ol { margin: 0; }
+  [hidden] { display: none !important; }
+  button, a, select { -webkit-tap-highlight-color: transparent; }
+  button, select, .menu { font: inherit; font-weight: 700; }
+  button, select { min-height: 44px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); padding: 6px 12px; }
+  button, .menu { cursor: pointer; }
+  button:active, .menu:active { filter: brightness(.89); }
+  button:disabled { opacity: .43; cursor: default; }
+  :focus-visible { outline: 3px solid #398967; outline-offset: 2px; }
+  .primary { background: var(--mint); border-color: #88cca1; color: #143529; }
+  .menu {
+    position: fixed; top: 12px; left: 12px; z-index: 9999;
+    min-height: 44px; display: grid; place-items: center; padding: 0 9px; border-radius: 8px;
+    background: #ffffff24; color: #fff; text-decoration: none; font-size: .875rem;
+  }
+  .bar { background: var(--dark); color: #fff; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 96px; }
+  .brand { font-weight: 780; font-size: clamp(.98rem, 3vw, 1.22rem); white-space: nowrap; margin-right: auto; }
+  .hud { min-width: 68px; display: grid; gap: 4px; font-size: .75rem; text-align: right; color: #eef7ef; }
+  progress { width: 100%; height: 5px; accent-color: #50ad79; }
+  .bar button { color: #fff; background: transparent; border-color: #6a8478; min-width: 44px; padding-inline: 7px; font-size: .83rem; }
+  main { width: min(1050px, 100%); margin-inline: auto; min-height: 0; padding: clamp(8px, 2vw, 22px); }
+  .screen { height: 100%; min-height: 0; display: grid; gap: clamp(6px, 1.35dvh, 14px); }
+  .screen h1 { font-size: clamp(1.28rem, 4.6vw, 2.15rem); line-height: 1.09; letter-spacing: -.045em; }
+  .screen p { line-height: 1.4; }
+  .muted { color: var(--muted); }
+  .kicker { font-size: .75rem; letter-spacing: .075em; text-transform: uppercase; font-weight: 780; }
+  .toolbar { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+  .tools, .actions { display: flex; gap: 6px; }
+  .tools button, .actions button { font-size: clamp(.81rem, 2.3vw, .94rem); }
+  .actions > * { flex: 1; }
+  .card { border: 1px solid var(--line); border-radius: 13px; background: #fff; min-width: 0; }
+  .dark { color: #f5fbf6; background: var(--dark); border-color: var(--dark); }
+  .dark .muted { color: #c4d6cb; }
+  .welcome, .score { grid-template-rows: minmax(0, 1fr) auto; }
+  .brief { display: grid; align-content: center; gap: clamp(9px, 2dvh, 22px); padding: clamp(14px, 4vw, 43px); }
+  .brief h1 { font-size: clamp(1.5rem, 6vw, 3.4rem); max-width: 18ch; }
+  .brief p { max-width: 47ch; font-size: clamp(.875rem, 2.9vw, 1.12rem); }
+  .brief .kicker { color: var(--mint); }
+  .brief ul { padding-left: 1.15rem; margin: 0; display: grid; gap: 6px; font-size: clamp(.8rem, 2.6vw, 1rem); color: #c4d6cb; }
+  .meeting { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .meeting .toolbar h1 { white-space: nowrap; }
+  .meeting .kicker { color: var(--muted); }
+  .meeting-chart { display: none; min-height: 0; padding: 8px 10px 2px; }
+  .meeting-chart h2 { font-size: .83rem; }
+  .meeting-chart .chart { min-height: 0; }
+  .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .metric { display: grid; align-content: center; min-width: 0; padding: 5px clamp(6px, 1.65vw, 15px); gap: 2px; }
+  .metric dt { font-size: clamp(.69rem, 2.4vw, .91rem); color: var(--muted); font-weight: 650; line-height: 1.1; }
+  .metric dd { font-size: clamp(1.04rem, 4.8vw, 2rem); font-variant-numeric: tabular-nums; font-weight: 790; white-space: nowrap; letter-spacing: -.055em; }
+  .metric .note { font-size: clamp(.62rem, 1.9vw, .75rem); color: var(--muted); line-height: 1.13; font-weight: 500; white-space: normal; letter-spacing: 0; }
+  .decision { display: grid; align-content: center; gap: clamp(5px, 1dvh, 12px); padding: clamp(7px, 1.8vw, 18px); }
+  .decision h2 { font-size: .9rem; }
+  .stepper { display: grid; grid-template-columns: 46px minmax(0, 1fr) 46px; align-items: center; gap: 5px; text-align: center; }
+  .stepper button { font-size: 1.45rem; padding: 0; }
+  .stepper output { font-size: clamp(1.48rem, 6vw, 2.55rem); font-weight: 800; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+  .transmission { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; font-size: .75rem; color: var(--muted); }
+  .transmission strong { color: var(--ink); }
+  #rate-change { color: #225438; font-weight: 700; font-size: .76rem; text-align: center; }
+  .clock-screen { place-items: center; grid-template-rows: minmax(0, 1fr); text-align: center; }
+  .clock-content { width: 100%; height: 100%; display: grid; align-content: center; justify-items: center; gap: 9px; padding: 12px; }
+  .clock-face { width: clamp(63px, 18dvh, 112px); aspect-ratio: 1; border: 2px solid #91b4a0; border-radius: 50%; display: grid; place-items: center; }
+  .hand { width: 3px; height: 34%; background: var(--mint); border-radius: 2px; transform-origin: bottom center; translate: 0 -50%; transition: transform .32s ease; }
+  .clock-content progress { max-width: 180px; }
+  #month { color: var(--mint); font-weight: 750; }
+  .news { --stories: 2; grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  .news h1, .story h2 { font-family: Georgia, serif; }
+  .news header { border-bottom: 3px double #6f705f; padding-bottom: 5px; }
+  .news #edition { font-size: .83rem; color: var(--muted); }
+  .stories { min-height: 0; display: grid; grid-auto-rows: minmax(0, 1fr); gap: 5px; }
+  .story { min-width: 0; display: grid; align-content: center; gap: 4px; padding: 7px 12px; background: #fbf8ed; border-color: #e0d6bb; }
+  .story h2 { font-size: clamp(1rem, 4vw, 1.55rem); line-height: 1.16; }
+  .story .kicker { color: #685331; }
+  .story.alert { border-left: 4px solid #bd5e42; }
+  .pager { display: grid; grid-template-columns: minmax(66px, auto) 1fr minmax(66px, auto); gap: 6px; align-items: center; text-align: center; }
+  .pager span { color: var(--muted); font-size: .83rem; }
+  .data { grid-template-rows: auto auto minmax(0, 1fr); }
+  .data select { width: 100%; font-size: .93rem; }
+  .chart { min-height: 0; position: relative; padding: 0; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .history { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .score-main { display: grid; align-content: center; gap: 8px; padding: clamp(12px, 4vw, 40px); }
+  .score-value { color: var(--mint); font-size: clamp(2.7rem, 11vw, 6.2rem); line-height: .95; font-weight: 790; letter-spacing: -.06em; }
+  .score-value small { color: #c4d6cb; font-size: 1rem; font-weight: 600; letter-spacing: 0; }
+  .match { border-top: 1px solid #59776b; padding-top: 8px; }
+  .match strong { display: block; font-size: clamp(1.1rem, 4.9vw, 2rem); letter-spacing: -.045em; }
+  .match span, .score-main > .muted { font-size: clamp(.78rem, 2.6vw, 1rem); }
+  .score-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .score-actions button { font-size: .84rem; }
+  .comparison { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .tiers { list-style: none; padding: 0; display: grid; grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 3px; min-height: 0; }
+  .tiers li { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 0 8px; font-size: clamp(.75rem, 2.9vw, 1rem); }
+  .tiers [aria-current="true"] { background: #d7efdf; border-color: #8fc7a5; font-weight: 760; }
+  .comparison p { font-size: .8rem; }
+  .guide { grid-template-rows: auto minmax(0, 1fr); }
+  .guide ol { display: grid; align-content: center; gap: clamp(6px, 2.2dvh, 17px); margin: 0; padding: 6px 12px 6px 32px; font-size: clamp(.82rem, 2.7vw, 1.05rem); line-height: 1.33; }
+  .guide li::marker { font-weight: 800; color: #28734f; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  @media (orientation: portrait) and (min-height: 620px) {
+    .news { --stories: 3; }
+  }
+  @media (orientation: portrait) and (min-height: 800px) {
+    .news { --stories: 4; }
+  }
+  @media (orientation: landscape) and (min-width: 500px) {
+    .meeting { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .meeting .toolbar { grid-column: 1 / -1; }
+    .meeting .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); }
+    .stories { grid-template-columns: 1fr 1fr; }
+    .score-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .brief { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; }
+  }
+  @media (orientation: portrait) and (min-height: 680px) {
+    .meeting { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+    .meeting .metrics { grid-template-rows: repeat(2, minmax(72px, auto)); }
+    .meeting-chart { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  }
+  @media (orientation: landscape) and (min-width: 850px) and (min-height: 560px) {
+    .meeting { grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
+    .meeting .metrics { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(83px, auto)); }
+    .meeting-chart { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  }
+  @media (orientation: landscape) and (max-height: 440px) {
+    body { grid-template-rows: 60px minmax(0, 1fr); }
+    main { padding: 6px 8px; }
+    .screen { gap: 5px; }
+    .screen h1 { font-size: 1.28rem; }
+    .brief h1 { font-size: clamp(1.38rem, 4vw, 2rem); }
+    .news h1 { font-size: 1.45rem; }
+    .story h2 { font-size: clamp(.92rem, 2.8vw, 1.25rem); }
+    .guide ol { font-size: .86rem; }
+    .score-value { font-size: clamp(2.2rem, 12dvh, 3rem); }
+    .match strong { font-size: 1.1rem; }
+    .score-main { gap: 5px; }
+  }
+  @media (max-height: 360px) and (orientation: landscape) {
+    .metric dd { font-size: 1.12rem; }
+    .metric dt { font-size: .69rem; }
+    .metric { padding-block: 2px; gap: 1px; }
+    .decision { gap: 3px; }
+    .brief { padding: 10px; }
+    .brief p, .brief ul { font-size: .79rem; }
+    .news { grid-template-columns: minmax(0, 1fr) minmax(128px, .35fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+    .news header, .stories { grid-column: 1 / -1; }
+    .news .pager { grid-column: 1; }
+    .news .primary { grid-column: 2; font-size: .8rem; }
+    .story h2 { font-size: 1.02rem; }
+    .data { grid-template-columns: minmax(0, 1fr) minmax(155px, .38fr); grid-template-rows: auto minmax(0, 1fr); }
+    .data .toolbar { grid-column: 1 / -1; }
+    .data select { grid-column: 2; grid-row: 2; align-self: start; }
+    .data .chart { grid-column: 1; grid-row: 2; }
+  }
+  @media (orientation: landscape) and (max-height: 300px) {
+    .guide ol { grid-template-columns: 1fr 1fr; column-gap: 24px; font-size: .77rem; }
+    .decision { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 5px; }
+    .decision h2, .stepper { grid-column: 1 / -1; }
+    #rate-change { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .transmission { font-size: .66rem; }
+    #confirm { font-size: .76rem; padding-inline: 4px; }
+    .score-main { grid-template-columns: 1.15fr 1fr; column-gap: 12px; }
+    .score-main .match { grid-column: 2; grid-row: 1 / span 3; align-self: center; border-top: 0; border-left: 1px solid #59776b; padding: 0 0 0 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .hand { transition: none; } }
+</style>
+</head>
+<body>
+<a class="menu" href="../index.html">← Menu</a>
+<header class="bar">
+  <div class="brand">Fed Chair</div>
+  <div class="hud" id="hud" hidden><span id="progress-label">0 / 40</span><progress id="progress" value="0" max="40" aria-label="Quarters completed"></progress></div>
+  <button id="help" aria-label="How to play">Help</button>
+</header>
+
+<main>
+  <section class="screen welcome" id="welcome" aria-labelledby="welcome-title">
+    <div class="card dark brief">
+      <div>
+        <p class="kicker">Your appointment</p>
+        <h1 id="welcome-title" tabindex="-1">You’re the new Chair of the Federal Reserve.</h1>
+        <p class="muted">Set the policy rate each quarter for ten years. Try to keep real GDP per capita near its hidden potential.</p>
+      </div>
+      <ul>
+        <li>Use GDP growth, inflation, and unemployment to judge demand.</li>
+        <li>Markets react now. The economy responds two quarters later.</li>
+        <li>Read the journal after each decision. Your score comes at the end.</li>
+      </ul>
+    </div>
+    <button class="primary" id="start">Set your first rate</button>
+  </section>
+
+  <section class="screen meeting" id="meeting" aria-labelledby="meeting-title" hidden>
+    <header class="toolbar">
+      <div><p class="kicker">Fed meeting</p><h1 id="meeting-title" tabindex="-1"></h1></div>
+      <div class="tools"><button id="meeting-news" hidden>News</button><button id="meeting-data">Data</button></div>
+    </header>
+    <dl class="metrics" id="metrics" aria-label="Latest published figures"></dl>
+    <div class="card dark meeting-chart">
+      <h2>Real GDP per capita growth (%)</h2>
+      <div class="chart"><canvas id="meeting-chart" role="img" aria-label="GDP growth history. Select Data for the quarterly values."></canvas></div>
+    </div>
+    <div class="card decision">
+      <h2 id="rate-label">Set the annual policy rate</h2>
+      <div class="stepper">
+        <button id="lower" aria-label="Cut by 0.25 percentage points">−</button>
+        <output id="draft" aria-labelledby="rate-label" aria-live="polite"></output>
+        <button id="raise" aria-label="Raise by 0.25 percentage points">+</button>
+      </div>
+      <p id="rate-change"></p>
+      <div class="transmission"><span>In effect this quarter <strong id="effective"></strong></span><span>New rate affects GDP in <strong id="effective-date"></strong></span></div>
+      <button class="primary" id="confirm">Announce decision</button>
+    </div>
+  </section>
+
+  <section class="screen clock-screen" id="clock" aria-labelledby="clock-title" hidden>
+    <div class="card dark clock-content">
+      <h1 id="clock-title" tabindex="-1">Decision announced</h1>
+      <p id="statement"></p>
+      <div class="clock-face" aria-hidden="true"><span class="hand" id="hand"></span></div>
+      <p id="month"></p>
+      <progress id="months" value="0" max="3" aria-label="Months elapsed this quarter"></progress>
+    </div>
+  </section>
+
+  <section class="screen news" id="news" aria-labelledby="news-title" hidden>
+    <header><h1 id="news-title" tabindex="-1">The Economic Journal</h1><p id="edition"></p></header>
+    <div class="stories" id="stories" aria-live="polite"></div>
+    <div class="pager"><button id="news-prev" aria-label="Previous headlines">Prev</button><span id="news-page"></span><button id="news-next" aria-label="Next headlines">Next</button></div>
+    <button class="primary" id="continue">Go to Fed meeting</button>
+  </section>
+
+  <section class="screen data" id="data" aria-labelledby="data-title" hidden>
+    <header class="toolbar">
+      <h1 id="data-title" tabindex="-1">Economic data</h1>
+      <div class="tools"><button id="history-open">Releases</button><button id="data-back">Back</button></div>
+    </header>
+    <select id="series" aria-label="Indicator to chart">
+      <option value="growth">Real GDP per capita growth (%)</option>
+      <option value="inflation">Annual inflation (%) · 2% target</option>
+      <option value="unemployment">Unemployment (%)</option>
+      <option value="dissatisfaction">Public discontent (0–100)</option>
+      <option value="market">Stock index (points)</option>
+    </select>
+    <div class="card dark chart"><canvas id="chart" role="img" aria-label="GDP growth history. Values are available under Releases."></canvas></div>
+  </section>
+
+  <section class="screen history" id="history" aria-labelledby="history-title" hidden>
+    <header class="toolbar"><h1 id="history-title" tabindex="-1">Data releases</h1><button id="history-back">Back</button></header>
+    <dl class="metrics" id="history-metrics" aria-label="Published figures for the selected quarter"></dl>
+    <div class="pager"><button id="release-prev" aria-label="Earlier quarter">Earlier</button><span id="release-quarter" aria-live="polite"></span><button id="release-next" aria-label="Later quarter">Later</button></div>
+  </section>
+
+  <section class="screen score" id="score" aria-labelledby="score-title" hidden>
+    <div class="card dark score-main">
+      <h1 id="score-title" tabindex="-1">Your term in review</h1>
+      <div class="score-value"><span id="final-score"></span><small> / 100</small></div>
+      <p class="muted">The closer real GDP per capita stayed to potential over 40 quarters, the higher your score.</p>
+      <div class="match"><span class="muted">Your historical comparison</span><strong id="chair-name"></strong><span id="chair-era"></span></div>
+    </div>
+    <div class="score-actions"><button class="primary" id="play-again">Play Again</button><button id="compare">Compare chairs</button><button id="final-news">Final news</button><button id="final-data">Term data</button></div>
+  </section>
+
+  <section class="screen comparison" id="comparison" aria-labelledby="comparison-title" hidden>
+    <header class="toolbar"><h1 id="comparison-title" tabindex="-1">Fed chair comparisons</h1><button id="compare-back">Back</button></header>
+    <ol id="tiers" class="tiers"></ol>
+    <p class="muted">Historical chairs lend their names to fictional game tiers.</p>
+  </section>
+
+  <section class="screen guide" id="guide" aria-labelledby="guide-title" hidden>
+    <header class="toolbar"><h1 id="guide-title" tabindex="-1">How to play</h1><div class="tools"><button id="restart" hidden>Restart term</button><button id="help-back">Back</button></div></header>
+    <ol class="card">
+      <li>Higher rates cool demand. Lower rates support it. GDP reacts after two quarters.</li>
+      <li>GDP growth, inflation, and unemployment contain measurement error. Potential GDP and expected inflation stay hidden.</li>
+      <li>Inflation reflects demand, expectations, and supply shocks. Each quarter has a 1-in-50 chance of a financial crisis that depresses GDP.</li>
+      <li>Keep output near potential for 40 quarters. Your score appears after the final journal edition.</li>
+    </ol>
+  </section>
+</main>
+<div class="sr-only" id="status" role="status"></div>
+<script>
+(function (root) {
+  "use strict";
+
+  const config = Object.freeze({
+    term: 40,
+    lag: 2,
+    startingRate: 3.5,
+    inflationTarget: 2,
+    shockProbability: 0.10,
+    crisisProbability: 1 / 50,
+    minRate: 0,
+    maxRate: 12,
+    rateStep: 0.25,
+    baseYear: 2025,
+  });
+
+  const fiscalMean = 20;
+  const naturalUnemployment = 4.5;
+  const supplyEvents = [
+    { id: "oil", impulse: 1.45 },
+    { id: "harvest", impulse: 1.20 },
+    { id: "shipping", impulse: 1.15 },
+    { id: "gas", impulse: 1.35 },
+    { id: "tariffs", impulse: 1.10 },
+    { id: "chips", impulse: 0.95 },
+  ];
+
+  function normal(random) {
+    const radius = Math.sqrt(-2 * Math.log(1 - random()));
+    return radius * Math.cos(2 * Math.PI * random());
+  }
+
+  function dateFor(period) {
+    const ordinal = 3 + period;
+    return { year: config.baseYear + Math.floor(ordinal / 4), quarter: ordinal % 4 + 1 };
+  }
+
+  const round = value => Math.round(value * 100) / 100;
+  const mean = values => values.reduce((total, value) => total + value, 0) / values.length;
+
+  function createGame(random = Math.random) {
+    const shock = () => normal(random);
+    const reports = [];
+    let gapTotal = 0;
+    let state = {
+      period: -3,
+      spending: 19.6,
+      potential: 100,
+      gap: -1.15,
+      inflationPressure: -0.55,
+      supplyShock: 0.55,
+      financialStress: 0,
+      inflation: 2.8,
+      expectations: [2.35, 2.40, 2.50, 2.60],
+      unemployment: 4.8,
+      dissatisfaction: 30,
+      market: 1000,
+    };
+
+    function report(rate, growth, marketReturn = 0, event = null, financialCrisis = false) {
+      reports.push(Object.freeze({
+        period: state.period,
+        rate,
+        growth: round(growth + 0.20 * shock()),
+        inflation: round(state.inflation + 0.14 * shock()),
+        unemployment: round(Math.max(0, state.unemployment + 0.12 * shock())),
+        dissatisfaction: Math.round(state.dissatisfaction),
+        market: round(state.market),
+        marketReturn: round(marketReturn),
+        event,
+        financialCrisis,
+      }));
+    }
+
+    function effectiveRateFor(period) {
+      return reports.findLast(row => row.period === period - config.lag)?.rate ?? config.startingRate;
+    }
+
+    function advance(rate) {
+      const previous = state;
+      const period = previous.period + 1;
+      if (period > config.term) throw new RangeError("The term is over.");
+      if (rate < config.minRate || rate > config.maxRate || !Number.isInteger(rate / config.rateStep)) {
+        throw new RangeError("Invalid policy rate.");
+      }
+
+      const event = period > 0 && random() < config.shockProbability
+        ? supplyEvents[Math.floor(random() * supplyEvents.length)]
+        : null;
+      const impulse = event?.impulse ?? 0;
+      const financialCrisis = period > 0 && random() < config.crisisProbability;
+      const financialStress = 0.48 * previous.financialStress + (financialCrisis ? 4.1 : 0);
+      // A balanced budget assumes tax revenue matches spending each quarter.
+      const spending = fiscalMean + 0.55 * (previous.spending - fiscalMean) + 0.56 * shock();
+      const potential = previous.potential * Math.exp(0.005 + 0.0015 * shock());
+      const interestDrag = 0.64 * effectiveRateFor(period);
+      const gap = 0.68 * previous.gap + 2.24 - interestDrag
+        + 0.62 * (spending - fiscalMean)
+        - 0.28 * impulse - financialStress + 0.56 * shock();
+
+      let inflationPressure = previous.inflationPressure;
+      for (let month = 1; month <= 3; month++) {
+        const monthlyGap = previous.gap + (gap - previous.gap) * month / 3;
+        inflationPressure = 0.8 * inflationPressure + 0.2 * monthlyGap;
+      }
+
+      const target = config.inflationTarget;
+      const supplyShock = 0.64 * previous.supplyShock + 0.34 * shock() + 0.52 * impulse;
+      // Only expectations formed before this quarter feed into its inflation rate.
+      const inflation = target + 0.45 * (previous.inflation - target)
+        + 0.43 * (mean(previous.expectations) - target)
+        + 0.24 * inflationPressure + 0.42 * supplyShock + 0.68 * impulse;
+      const expectation = 0.50 * previous.expectations.at(-1) + 0.34 * inflation + 0.16 * target;
+      const expectations = [...previous.expectations.slice(1), expectation];
+      const unemployment = Math.max(0.5, 0.65 * previous.unemployment
+        + 0.35 * (naturalUnemployment - 0.70 * gap) + 0.18 * shock());
+
+      const costOfLiving = 14 * Math.max(0, inflation - target) + 5 * Math.max(0, -inflation);
+      const jobsPressure = 15 * Math.max(0, unemployment - naturalUnemployment);
+      const discontent = Math.min(100, 13 + costOfLiving + jobsPressure);
+      const dissatisfaction = 0.25 * previous.dissatisfaction + 0.75 * discontent;
+
+      // Markets react to the new rate immediately. Output still uses the lagged rate.
+      const rateChange = rate - reports.at(-1).rate;
+      const marketNoise = Math.tanh(shock());
+      const marketReturn = rateChange === 0
+        ? 0.25 + 1.35 * marketNoise - 0.45 * impulse
+        : -rateChange * (3.6 + 1.4 * marketNoise);
+      const market = previous.market * (1 + marketReturn / 100);
+
+      const previousOutput = previous.potential * (1 + previous.gap / 100);
+      const output = potential * (1 + gap / 100);
+      state = { period, spending, potential, gap, inflationPressure, supplyShock, financialStress, inflation, expectations, unemployment, dissatisfaction, market };
+      if (period > 0) gapTotal += Math.abs(gap);
+      report(rate, 100 * (output / previousOutput - 1), marketReturn, event?.id ?? null, financialCrisis);
+      return reports.at(-1);
+    }
+
+    report(config.startingRate, 0.15);
+    for (let period = -2; period <= 0; period++) advance(config.startingRate);
+
+    function finalScore() {
+      if (state.period < config.term) return null;
+      return round(100 / (1 + gapTotal / (2 * config.term)));
+    }
+
+    return { advance, finalScore, effectiveRateFor, history: () => reports.slice() };
+  }
+
+  const economy = { config, dateFor, createGame };
+  if (typeof module === "object" && module.exports) module.exports = economy;
+  else root.Economia = economy;
+})(globalThis);
+</script>
+<script>
+(function (root) {
+  "use strict";
+
+  const headlines = {
+    financialCrisis: [
+      "Financial crisis erupts as banks pull back lending",
+      "Credit markets freeze as banking turmoil spreads",
+      "Financial panic hits the economy as firms lose access to credit",
+      "Banking crisis deepens as lenders tighten credit across the country",
+    ],
+    shocks: {
+      oil: [
+        "Oil prices surge after major producers cut output",
+        "Crude jumps as an unexpected supply cut hits global markets",
+      ],
+      harvest: [
+        "Poor harvests send grain and grocery prices higher",
+        "Crop failures lift food prices across the country",
+      ],
+      shipping: [
+        "Shipping disruption sends freight costs soaring",
+        "Port closures squeeze supplies and push up import costs",
+      ],
+      gas: [
+        "Gas supply shortfall drives up household energy bills",
+        "Natural gas prices jump as inventories fall short",
+      ],
+      tariffs: [
+        "New tariffs raise prices on imported goods",
+        "Importers face higher costs after surprise tariff increase",
+      ],
+      chips: [
+        "Chip shortage pushes up car and electronics prices",
+        "Semiconductor supply disruption raises manufacturing costs",
+      ],
+    },
+    inflation: {
+      up: ["Annual inflation climbs to {value}", "Prices pick up as annual inflation hits {value}", "Inflation accelerates to {value}"],
+      down: ["Annual inflation eases to {value}", "Price growth cools to {value}", "Inflation slows to {value}"],
+      steady: ["Annual inflation holds near {value}", "Latest price report puts annual inflation at {value}"],
+    },
+    unemployment: {
+      up: ["Unemployment rises to {value}", "Labor market softens as joblessness reaches {value}"],
+      down: ["Unemployment falls to {value}", "Jobless rate retreats to {value}"],
+      steady: ["Unemployment stands at {value}", "Latest labor report puts joblessness at {value}"],
+    },
+    growth: {
+      up: ["Real GDP per capita expands {value} this quarter", "Economy records {value} growth per person"],
+      down: ["Real GDP per capita contracts {value} this quarter", "Output per person shrinks {value}"],
+      steady: ["Real GDP per capita unchanged this quarter"],
+    },
+    markets: {
+      cut: ["Stocks rally {value} after Fed rate cut", "Equities jump {value} as Fed lowers rates", "Wall Street gains {value} following rate cut"],
+      hike: ["Stocks fall {value} after Fed rate hike", "Equities slide {value} as Fed raises rates"],
+      up: ["Stocks rise {value} as Fed leaves rates unchanged", "Wall Street gains {value} after Fed holds rates"],
+      down: ["Stocks slip {value} as Fed leaves rates unchanged", "Wall Street loses {value} following rate hold"],
+      steady: ["Stocks finish flat after Fed holds rates"],
+    },
+    public: {
+      angry: {
+        prices: ["Voters fault government as household budgets tighten", "Government faces backlash over rising living costs"],
+        jobs: ["Government under fire as voters demand action on jobs", "Job seekers criticize government response to weak labor market"],
+      },
+      concerned: {
+        prices: ["Households call on government to address affordability", "New poll finds mounting concern over living costs"],
+        jobs: ["New poll finds frustration over job prospects", "Pressure builds on government over employment concerns"],
+      },
+      calm: ["Public discontent remains subdued in latest survey", "Latest poll shows limited dissatisfaction with the economy"],
+    },
+    economists: [
+      "Economists warn high inflation may prove persistent",
+      "Economists question the pace of the Fed’s inflation fight",
+      "Analysts warn that prolonged inflation could complicate the Fed’s next decision",
+      "Economists call for vigilance as inflation stays above target",
+    ],
+  };
+
+  function makeEdition(report, previous, random = Math.random) {
+    const pick = (choices, value = "") => choices[Math.floor(random() * choices.length)].replace("{value}", value);
+    const percent = value => Math.abs(value).toFixed(2) + "%";
+    const trend = change => change > 0.08 ? "up" : change < -0.08 ? "down" : "steady";
+    const direction = value => value > 0 ? "up" : value < 0 ? "down" : "steady";
+    const marketMove = report.rate < previous.rate ? "cut" : report.rate > previous.rate ? "hike" : direction(report.marketReturn);
+    const mainConcern = 14 * Math.max(0, report.inflation - 2) >= 15 * Math.max(0, report.unemployment - 4.5) ? "prices" : "jobs";
+    const publicMood = report.dissatisfaction >= 60 ? headlines.public.angry[mainConcern]
+      : report.dissatisfaction >= 32 ? headlines.public.concerned[mainConcern] : headlines.public.calm;
+    const stories = [];
+
+    if (report.financialCrisis) stories.push({ topic: "Financial crisis", headline: pick(headlines.financialCrisis) });
+    if (report.event) stories.push({ topic: "Supply shock", headline: pick(headlines.shocks[report.event]) });
+    stories.push(
+      { topic: "Prices", headline: pick(headlines.inflation[trend(report.inflation - previous.inflation)], report.inflation.toFixed(2) + "%") },
+      { topic: "Jobs", headline: pick(headlines.unemployment[trend(report.unemployment - previous.unemployment)], percent(report.unemployment)) },
+      { topic: "Output", headline: pick(headlines.growth[direction(report.growth)], percent(report.growth)) },
+      { topic: "Markets", headline: pick(headlines.markets[marketMove], percent(report.marketReturn)) },
+      { topic: "Public mood", headline: pick(publicMood) },
+    );
+    if (report.inflation >= 3.25) stories.push({ topic: "Economists", headline: pick(headlines.economists) });
+    return stories;
+  }
+
+  if (typeof module === "object" && module.exports) module.exports = { makeEdition };
+  else root.EconomicNews = { makeEdition };
+})(globalThis);
+</script>
+<script>
+"use strict";
+
+const { config, dateFor, createGame } = Economia;
+const { makeEdition } = EconomicNews;
+const get = id => document.getElementById(id);
+const percent = value => value.toFixed(2) + "%";
+const signed = value => (value > 0 ? "+" : "") + percent(value);
+const points = value => Math.round(value).toLocaleString("en-US");
+const quarter = period => {
+  const date = dateFor(period);
+  return "Q" + date.quarter + " " + date.year;
+};
+const monthName = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+
+const chairTiers = [
+  [78, "Paul Volcker", "1979–1987"],
+  [72, "William McChesney Martin Jr.", "1951–1970"],
+  [66, "Janet Yellen", "2014–2018"],
+  [60, "Alan Greenspan", "1987–2006"],
+  [52, "Ben Bernanke", "2006–2014"],
+  [0, "Arthur Burns", "1970–1978"],
+];
+
+const screens = Array.from(document.querySelectorAll(".screen"));
+const dataChart = get("chart");
+const meetingChart = get("meeting-chart");
+let game = createGame();
+let draft = config.startingRate;
+let view = "welcome";
+let guideReturn = view;
+let dataReturn = "meeting";
+let edition = [];
+let storyIndex = 0;
+let pagesize = 2;
+let releaseIndex = 0;
+let newsReturn = "meeting";
+let timer;
+
+function latest() {
+  return game.history().at(-1);
+}
+
+function show(id) {
+  view = id;
+  for (const screen of screens) screen.hidden = screen.id !== id;
+  get("hud").hidden = id === "welcome" || (id === "guide" && guideReturn === "welcome");
+  get("help").disabled = id === "clock" || id === "guide";
+  const heading = get(id).querySelector("h1");
+  heading.focus({ preventScroll: true });
+}
+
+function renderMetrics(container, report) {
+  const metrics = [
+    ["GDP growth", signed(report.growth), "Real per capita · quarterly"],
+    ["Inflation", percent(report.inflation), "Annual · 2% target"],
+    ["Unemployment", percent(report.unemployment), "Share of labor force"],
+    ["Public discontent", report.dissatisfaction + " / 100", "Higher means worse"],
+    ["Stock index", points(report.market), signed(report.marketReturn) + " this quarter"],
+    ["Policy rate", percent(report.rate), "Annual rate"],
+  ];
+  const tiles = metrics.map(([label, value, note]) => {
+    const card = document.createElement("div");
+    card.className = "card metric";
+    const name = document.createElement("dt");
+    const reading = document.createElement("dd");
+    const detail = document.createElement("dd");
+    detail.className = "note";
+    name.textContent = label;
+    reading.textContent = value;
+    detail.textContent = note;
+    card.append(name, reading, detail);
+    return card;
+  });
+  container.replaceChildren(...tiles);
+}
+
+function showDraft() {
+  const change = draft - latest().rate;
+  get("draft").value = percent(draft);
+  get("lower").disabled = draft <= config.minRate;
+  get("raise").disabled = draft >= config.maxRate;
+  get("rate-change").textContent = change === 0
+    ? "Hold the current rate"
+    : (change > 0 ? "Raise" : "Cut") + " by " + Math.abs(change).toFixed(2) + " percentage points";
+}
+
+function openMeeting() {
+  const report = latest();
+  const next = report.period + 1;
+  get("meeting-title").textContent = quarter(next);
+  get("meeting-news").hidden = report.period === 0;
+  get("effective").textContent = percent(game.effectiveRateFor(next));
+  get("effective-date").textContent = quarter(next + config.lag);
+  renderMetrics(get("metrics"), report);
+  showDraft();
+  show("meeting");
+  redrawCharts();
+}
+
+function setProgress(period) {
+  get("progress").value = period;
+  get("progress-label").textContent = period + " / " + config.term + " quarters";
+}
+
+function announce() {
+  if (view !== "meeting") return;
+  const previous = latest();
+  const rate = draft;
+  const upcoming = previous.period + 1;
+  const { year, quarter: quarterNumber } = dateFor(upcoming);
+  const action = rate > previous.rate ? "raised" : rate < previous.rate ? "cut" : "held";
+  get("statement").textContent = "The Fed " + action + " the rate "
+    + (action === "held" ? "at " : "to ") + percent(rate) + ".";
+  show("clock");
+  const delay = matchMedia("(prefers-reduced-motion: reduce)").matches ? 110 : 365;
+  let elapsed = 0;
+
+  function tick() {
+    get("months").value = elapsed;
+    get("hand").style.transform = "rotate(" + elapsed * 120 + "deg)";
+    const month = (quarterNumber - 1) * 3 + Math.min(elapsed, 2);
+    get("month").textContent = monthName.format(new Date(Date.UTC(year, month)));
+    if (elapsed < 3) {
+      elapsed++;
+      timer = setTimeout(tick, delay);
+      return;
+    }
+    const report = game.advance(rate);
+    edition = makeEdition(report, previous);
+    setProgress(report.period);
+    const finished = report.period === config.term;
+    openNews(finished ? "score" : "meeting", finished ? "View final score" : "Go to Fed meeting");
+    get("status").textContent = quarter(report.period) + " complete. The journal is ready.";
+  }
+  tick();
+}
+
+function renderNews() {
+  pagesize = Number(getComputedStyle(get("news")).getPropertyValue("--stories")) || 2;
+  const currentPage = Math.floor(storyIndex / pagesize);
+  storyIndex = currentPage * pagesize;
+  const totalPages = Math.ceil(edition.length / pagesize);
+
+  const articles = edition.slice(storyIndex, storyIndex + pagesize).map(story => {
+    const article = document.createElement("article");
+    const alert = story.topic === "Financial crisis" || story.topic === "Supply shock";
+    article.className = alert ? "card story alert" : "card story";
+    const label = document.createElement("p");
+    label.className = "kicker";
+    label.textContent = story.topic;
+    const title = document.createElement("h2");
+    title.textContent = story.headline;
+    article.append(label, title);
+    return article;
+  });
+  get("stories").replaceChildren(...articles);
+  get("news-page").textContent = "Page " + (currentPage + 1) + " of " + totalPages;
+  get("news-prev").disabled = currentPage === 0;
+  get("news-next").disabled = currentPage + 1 === totalPages;
+}
+
+function openNews(next, label) {
+  storyIndex = 0;
+  newsReturn = next;
+  get("edition").textContent = quarter(latest().period) + " edition";
+  get("continue").textContent = label;
+  show("news");
+  renderNews();
+}
+
+function drawChart(canvas, indicator) {
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  if (width < 90 || height < 60) return;
+
+  const context = canvas.getContext("2d");
+  if (!context) return;
+
+  const reference = { growth: 0, inflation: 2 }[indicator];
+  const reports = game.history();
+  const values = reports.map(report => report[indicator]);
+  const scale = reference === undefined ? values : [...values, reference];
+  const low = indicator === "dissatisfaction" ? 0 : Math.min(...scale);
+  const high = indicator === "dissatisfaction" ? 100 : Math.max(...scale);
+  const margin = (high - low || 1) * 0.1;
+  const bottom = height - 24;
+  const top = 16;
+  const left = 49;
+  const right = width - 12;
+  const x = index => left + (right - left) * index / (values.length - 1);
+  const y = value => bottom - (value - low + margin) * (bottom - top) / (high - low + 2 * margin);
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  context.font = "12px system-ui, sans-serif";
+  context.textAlign = "right";
+  context.fillStyle = "#d1e0d7";
+  for (let row = 0; row < 5; row++) {
+    const value = low + (high - low) * row / 4;
+    const position = y(value);
+    context.strokeStyle = "#3e5b4e";
+    context.beginPath();
+    context.moveTo(left, position);
+    context.lineTo(right, position);
+    context.stroke();
+    context.fillText(Number(value.toFixed(1)).toString(), left - 5, position + 4);
+    if (high === low) break;
+  }
+  if (reference !== undefined) {
+    context.setLineDash([5, 5]);
+    context.strokeStyle = "#e8bc79";
+    context.beginPath();
+    context.moveTo(left, y(reference));
+    context.lineTo(right, y(reference));
+    context.stroke();
+    context.setLineDash([]);
+  }
+  context.strokeStyle = "#a7efbe";
+  context.lineWidth = 2.5;
+  context.beginPath();
+  values.forEach((value, index) => {
+    if (index === 0) context.moveTo(x(index), y(value));
+    else context.lineTo(x(index), y(value));
+  });
+  context.stroke();
+  context.textAlign = "left";
+  context.fillText(quarter(reports[0].period), left, height - 8);
+  context.textAlign = "right";
+  context.fillText(quarter(reports.at(-1).period), right, height - 8);
+}
+
+function redrawCharts() {
+  if (view === "meeting") drawChart(meetingChart, "growth");
+  if (view === "data") {
+    drawChart(dataChart, get("series").value);
+    dataChart.setAttribute("aria-label", get("series").selectedOptions[0].textContent + ". Values are available under Releases.");
+  }
+}
+
+function openData() {
+  show("data");
+  redrawCharts();
+}
+
+function renderRelease() {
+  const reports = game.history();
+  const report = reports[releaseIndex];
+  renderMetrics(get("history-metrics"), report);
+  get("release-quarter").textContent = quarter(report.period);
+  get("release-prev").disabled = releaseIndex === 0;
+  get("release-next").disabled = releaseIndex === reports.length - 1;
+}
+
+function openScore() {
+  const score = game.finalScore();
+  if (score === null) return;
+
+  const displayScore = score.toFixed(1);
+  const match = chairTiers.find(([minimum]) => Number(displayScore) >= minimum);
+  get("final-score").textContent = displayScore;
+  get("chair-name").textContent = match[1];
+  get("chair-era").textContent = match[2];
+  get("tiers").replaceChildren(...chairTiers.map(tier => {
+    const [minimum, name] = tier;
+    const item = document.createElement("li");
+    item.className = "card";
+    const cutoff = document.createElement("strong");
+    cutoff.textContent = minimum === 0 ? "Below 52" : minimum + "+";
+    item.append(name, cutoff);
+    if (tier === match) item.setAttribute("aria-current", "true");
+    return item;
+  }));
+  show("score");
+}
+
+function restart() {
+  clearTimeout(timer);
+  game = createGame();
+  draft = config.startingRate;
+  edition = [];
+  get("final-score").textContent = "";
+  setProgress(0);
+  show("welcome");
+}
+
+const click = (id, action) => get(id).addEventListener("click", action);
+click("start", openMeeting);
+click("lower", () => { draft = Math.max(config.minRate, draft - config.rateStep); showDraft(); });
+click("raise", () => { draft = Math.min(config.maxRate, draft + config.rateStep); showDraft(); });
+click("confirm", announce);
+click("meeting-news", () => openNews("meeting", "Return to meeting"));
+click("final-news", () => openNews("score", "Return to score"));
+click("news-prev", () => { storyIndex -= pagesize; renderNews(); });
+click("news-next", () => { storyIndex += pagesize; renderNews(); });
+click("continue", () => {
+  if (newsReturn === "score") openScore();
+  else openMeeting();
+});
+click("meeting-data", () => { dataReturn = "meeting"; openData(); });
+click("final-data", () => { dataReturn = "score"; openData(); });
+click("data-back", () => { show(dataReturn); redrawCharts(); });
+click("history-open", () => {
+  releaseIndex = game.history().length - 1;
+  renderRelease();
+  show("history");
+});
+click("history-back", openData);
+click("release-prev", () => { releaseIndex--; renderRelease(); });
+click("release-next", () => { releaseIndex++; renderRelease(); });
+click("compare", () => show("comparison"));
+click("compare-back", () => show("score"));
+click("play-again", restart);
+click("help", () => {
+  guideReturn = view;
+  get("restart").hidden = view === "welcome" || latest().period === config.term;
+  show("guide");
+});
+click("restart", () => {
+  if (window.confirm("Restart your term and discard this run?")) restart();
+});
+click("help-back", () => {
+  show(guideReturn);
+  redrawCharts();
+  if (view === "news") renderNews();
+});
+get("series").addEventListener("change", redrawCharts);
+const chartObserver = new ResizeObserver(redrawCharts);
+chartObserver.observe(dataChart.parentElement);
+chartObserver.observe(meetingChart.parentElement);
+window.addEventListener("resize", () => {
+  if (view === "news") renderNews();
+});
+</script>
+</body>
+</html>
