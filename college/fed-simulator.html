@@ -198,12 +198,12 @@
       <div>
         <p class="kicker">Your appointment</p>
         <h1 id="welcome-title" tabindex="-1">You’re the new Chair of the Federal Reserve.</h1>
-        <p class="muted">Set the policy rate each quarter for ten years. Try to keep real GDP per capita near its hidden potential.</p>
+        <p class="muted">Set rates. Aim for 2% real GDP growth per person, year over year.</p>
       </div>
       <ul>
-        <li>Use GDP growth, inflation, and unemployment to judge demand.</li>
-        <li>Markets react now. The economy responds two quarters later.</li>
-        <li>Read the journal after each decision. Your score comes at the end.</li>
+        <li>Read the data. Set the rate.</li>
+        <li>GDP responds two quarters later.</li>
+        <li>Every four years, your job is reviewed.</li>
       </ul>
     </div>
     <button class="primary" id="start">Set your first rate</button>
@@ -216,18 +216,18 @@
     </header>
     <dl class="metrics" id="metrics" aria-label="Latest published figures"></dl>
     <div class="card dark meeting-chart">
-      <h2>Real GDP per capita growth (%)</h2>
+      <h2>Real GDP growth · YoY</h2>
       <div class="chart"><canvas id="meeting-chart" role="img" aria-label="GDP growth history. Select Data for the quarterly values."></canvas></div>
     </div>
     <div class="card decision">
-      <h2 id="rate-label">Set the annual policy rate</h2>
+      <h2 id="rate-label">Set the policy rate</h2>
       <div class="stepper">
         <button id="lower" aria-label="Cut by 0.25 percentage points">−</button>
         <output id="draft" aria-labelledby="rate-label" aria-live="polite"></output>
         <button id="raise" aria-label="Raise by 0.25 percentage points">+</button>
       </div>
       <p id="rate-change"></p>
-      <div class="transmission"><span>In effect this quarter <strong id="effective"></strong></span><span>New rate affects GDP in <strong id="effective-date"></strong></span></div>
+      <div class="transmission"><span>Lagged rate <strong id="effective"></strong></span><span>GDP reacts in <strong id="effective-date"></strong></span></div>
       <button class="primary" id="confirm">Announce decision</button>
     </div>
   </section>
@@ -255,7 +255,11 @@
       <div class="tools"><button id="history-open">Releases</button><button id="data-back">Back</button></div>
     </header>
     <select id="series" aria-label="Indicator to chart">
-      <option value="growth">Real GDP per capita growth (%)</option>
+      <option value="growth">Real GDP growth · YoY</option>
+      <option value="perPersonGrowth">Real GDP per person · YoY · 2% target</option>
+      <option value="laborForce">Active labor force (millions)</option>
+      <option value="laborGrowth">Active labor force growth · YoY</option>
+      <option value="productivityGrowth">Output per worker · YoY</option>
       <option value="inflation">Annual inflation (%) · 2% target</option>
       <option value="unemployment">Unemployment (%)</option>
       <option value="dissatisfaction">Public discontent (0–100)</option>
@@ -274,7 +278,7 @@
     <div class="card dark score-main">
       <h1 id="score-title" tabindex="-1">Your term in review</h1>
       <div class="score-value"><span id="final-score"></span><small> / 100</small></div>
-      <p class="muted">The closer real GDP per capita stayed to potential over 40 quarters, the higher your score.</p>
+      <p class="muted"><strong id="term-outcome"></strong> Score rewards stable output per person and time in office.</p>
       <div class="match"><span class="muted">Your historical comparison</span><strong id="chair-name"></strong><span id="chair-era"></span></div>
     </div>
     <div class="score-actions"><button class="primary" id="play-again">Play Again</button><button id="compare">Compare chairs</button><button id="final-news">Final news</button><button id="final-data">Term data</button></div>
@@ -289,169 +293,209 @@
   <section class="screen guide" id="guide" aria-labelledby="guide-title" hidden>
     <header class="toolbar"><h1 id="guide-title" tabindex="-1">How to play</h1><div class="tools"><button id="restart" hidden>Restart term</button><button id="help-back">Back</button></div></header>
     <ol class="card">
-      <li>Higher rates cool demand. Lower rates support it. GDP reacts after two quarters.</li>
-      <li>GDP growth, inflation, and unemployment contain measurement error. Potential GDP and expected inflation stay hidden.</li>
-      <li>Inflation reflects demand, expectations, and supply shocks. Each quarter has a 1-in-50 chance of a financial crisis that depresses GDP.</li>
-      <li>Keep output near potential for 40 quarters. Your score appears after the final journal edition.</li>
+      <li>GDP = labor force × employment share × output per worker. YoY compares with the same quarter last year.</li>
+      <li>GDP reacts to rates after two quarters. The 2% growth target is for real GDP per person. Its potential is hidden.</li>
+      <li>The president reviews your appointment every four years. Unhappy households raise your odds of replacement.</li>
+      <li>Supply shocks can raise or lower prices. The journal flags labor restrictions, crises, and policy timing.</li>
     </ol>
   </section>
 </main>
 <div class="sr-only" id="status" role="status"></div>
+
 <script>
-(function (root) {
-  "use strict";
+"use strict";
 
-  const config = Object.freeze({
-    term: 40,
-    lag: 2,
-    startingRate: 3.5,
-    inflationTarget: 2,
-    shockProbability: 0.10,
-    crisisProbability: 1 / 50,
-    minRate: 0,
-    maxRate: 12,
-    rateStep: 0.25,
-    baseYear: 2025,
-  });
+const config = Object.freeze({
+  term: 40,
+  lag: 2,
+  startingRate: 3.5,
+  inflationTarget: 2,
+  growthTarget: 2,
+  priceShockChance: 0.06,
+  crisisChance: 1 / 50,
+  immigrationChance: 0.025,
+  immigrationLength: 8,
+  minRate: 0,
+  maxRate: 12,
+  rateStep: 0.25,
+});
 
-  const fiscalMean = 20;
-  const naturalUnemployment = 4.5;
-  const supplyEvents = [
-    { id: "oil", impulse: 1.45 },
-    { id: "harvest", impulse: 1.20 },
-    { id: "shipping", impulse: 1.15 },
-    { id: "gas", impulse: 1.35 },
-    { id: "tariffs", impulse: 1.10 },
-    { id: "chips", impulse: 0.95 },
-  ];
+const adverseSupply = [
+  ["oil", 1.45], ["harvest", 1.20], ["shipping", 1.15],
+  ["gas", 1.35], ["tariffs", 1.10], ["chips", 0.95],
+];
+const favorableSupply = [["oilRelief", -1.10], ["harvestRelief", -0.95], ["shippingRelief", -0.85]];
+const fiscalMean = 20;
+const naturalUnemployment = 4.5;
+const populationTrend = 0.0015;
+const potentialTrend = Math.log1p(config.growthTarget / 100) / 4;
+const baselinePopulation = 342;
+const baselineLaborForce = 171;
+const workersPerPerson = baselineLaborForce / baselinePopulation * (1 - naturalUnemployment / 100);
+const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+const round = value => Math.round(value * 100) / 100;
+const mean = values => values.reduce((total, value) => total + value, 0) / values.length;
+const yoy = (value, previousYear) => round(100 * (value / previousYear - 1));
 
-  function normal(random) {
-    const radius = Math.sqrt(-2 * Math.log(1 - random()));
-    return radius * Math.cos(2 * Math.PI * random());
-  }
+function normal(random) {
+  return Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
+}
 
-  function dateFor(period) {
-    const ordinal = 3 + period;
-    return { year: config.baseYear + Math.floor(ordinal / 4), quarter: ordinal % 4 + 1 };
-  }
+function dateFor(period) {
+  const offset = period + 3;
+  return { year: 2025 + Math.floor(offset / 4), quarter: ((offset % 4) + 4) % 4 + 1 };
+}
 
-  const round = value => Math.round(value * 100) / 100;
-  const mean = values => values.reduce((total, value) => total + value, 0) / values.length;
+function replacementRisk(dissatisfaction) {
+  return 0.04 + 0.62 * (dissatisfaction / 100) ** 1.65;
+}
 
-  function createGame(random = Math.random) {
-    const shock = () => normal(random);
-    const reports = [];
-    let gapTotal = 0;
-    let state = {
-      period: -3,
-      spending: 19.6,
-      potential: 100,
-      gap: -1.15,
-      inflationPressure: -0.55,
-      supplyShock: 0.55,
-      financialStress: 0,
-      inflation: 2.8,
-      expectations: [2.35, 2.40, 2.50, 2.60],
-      unemployment: 4.8,
-      dissatisfaction: 30,
-      market: 1000,
+function createGame(random = Math.random, events = random) {
+  const shock = () => normal(random);
+  const reports = [];
+  let gapTotal = 0;
+  let replaced = false;
+  let state = {
+    period: -7,
+    spending: 19.6,
+    potentialPerPerson: 100,
+    population: baselinePopulation,
+    laborForce: baselineLaborForce,
+    immigrationQuarters: 0,
+    demand: -1.15,
+    inflationPressure: -0.55,
+    supplyShock: 0.55,
+    financialStress: 0,
+    inflation: 2.8,
+    expectations: [2.35, 2.40, 2.50, 2.60],
+    unemployment: 4.8,
+    productivityDeviation: 0,
+    dissatisfaction: 30,
+    market: 1000,
+    policyMismatch: 0,
+  };
+
+  function publish(rate, marketReturn = 0, news = {}) {
+    const productivity = state.potentialPerPerson * Math.exp((state.productivityDeviation - 0.48 * state.financialStress) / 100) / workersPerPerson;
+    const employment = state.laborForce * (1 - state.unemployment / 100);
+    const gdp = employment * productivity;
+    const gdpPerPerson = gdp / state.population;
+    const yearAgo = reports.find(row => row.period === state.period - 4)?.levels;
+    const published = {
+      period: state.period,
+      rate,
+      growth: yearAgo ? round(yoy(gdp, yearAgo.gdp) + 0.16 * shock()) : null,
+      perPersonGrowth: yearAgo ? round(yoy(gdpPerPerson, yearAgo.gdpPerPerson) + 0.16 * shock()) : null,
+      inflation: round(state.inflation + 0.14 * shock()),
+      unemployment: round(Math.max(0, state.unemployment + 0.12 * shock())),
+      laborForce: round(state.laborForce),
+      laborGrowth: yearAgo ? yoy(state.laborForce, yearAgo.laborForce) : null,
+      productivityGrowth: yearAgo ? yoy(productivity, yearAgo.productivity) : null,
+      dissatisfaction: Math.round(state.dissatisfaction),
+      market: round(state.market),
+      marketReturn: round(marketReturn),
+      ...news,
     };
-
-    function report(rate, growth, marketReturn = 0, event = null, financialCrisis = false) {
-      reports.push(Object.freeze({
-        period: state.period,
-        rate,
-        growth: round(growth + 0.20 * shock()),
-        inflation: round(state.inflation + 0.14 * shock()),
-        unemployment: round(Math.max(0, state.unemployment + 0.12 * shock())),
-        dissatisfaction: Math.round(state.dissatisfaction),
-        market: round(state.market),
-        marketReturn: round(marketReturn),
-        event,
-        financialCrisis,
-      }));
-    }
-
-    function effectiveRateFor(period) {
-      return reports.findLast(row => row.period === period - config.lag)?.rate ?? config.startingRate;
-    }
-
-    function advance(rate) {
-      const previous = state;
-      const period = previous.period + 1;
-      if (period > config.term) throw new RangeError("The term is over.");
-      if (rate < config.minRate || rate > config.maxRate || !Number.isInteger(rate / config.rateStep)) {
-        throw new RangeError("Invalid policy rate.");
-      }
-
-      const event = period > 0 && random() < config.shockProbability
-        ? supplyEvents[Math.floor(random() * supplyEvents.length)]
-        : null;
-      const impulse = event?.impulse ?? 0;
-      const financialCrisis = period > 0 && random() < config.crisisProbability;
-      const financialStress = 0.48 * previous.financialStress + (financialCrisis ? 4.1 : 0);
-      // A balanced budget assumes tax revenue matches spending each quarter.
-      const spending = fiscalMean + 0.55 * (previous.spending - fiscalMean) + 0.56 * shock();
-      const potential = previous.potential * Math.exp(0.005 + 0.0015 * shock());
-      const interestDrag = 0.64 * effectiveRateFor(period);
-      const gap = 0.68 * previous.gap + 2.24 - interestDrag
-        + 0.62 * (spending - fiscalMean)
-        - 0.28 * impulse - financialStress + 0.56 * shock();
-
-      let inflationPressure = previous.inflationPressure;
-      for (let month = 1; month <= 3; month++) {
-        const monthlyGap = previous.gap + (gap - previous.gap) * month / 3;
-        inflationPressure = 0.8 * inflationPressure + 0.2 * monthlyGap;
-      }
-
-      const target = config.inflationTarget;
-      const supplyShock = 0.64 * previous.supplyShock + 0.34 * shock() + 0.52 * impulse;
-      // Only expectations formed before this quarter feed into its inflation rate.
-      const inflation = target + 0.45 * (previous.inflation - target)
-        + 0.43 * (mean(previous.expectations) - target)
-        + 0.24 * inflationPressure + 0.42 * supplyShock + 0.68 * impulse;
-      const expectation = 0.50 * previous.expectations.at(-1) + 0.34 * inflation + 0.16 * target;
-      const expectations = [...previous.expectations.slice(1), expectation];
-      const unemployment = Math.max(0.5, 0.65 * previous.unemployment
-        + 0.35 * (naturalUnemployment - 0.70 * gap) + 0.18 * shock());
-
-      const costOfLiving = 14 * Math.max(0, inflation - target) + 5 * Math.max(0, -inflation);
-      const jobsPressure = 15 * Math.max(0, unemployment - naturalUnemployment);
-      const discontent = Math.min(100, 13 + costOfLiving + jobsPressure);
-      const dissatisfaction = 0.25 * previous.dissatisfaction + 0.75 * discontent;
-
-      // Markets react to the new rate immediately. Output still uses the lagged rate.
-      const rateChange = rate - reports.at(-1).rate;
-      const marketNoise = Math.tanh(shock());
-      const marketReturn = rateChange === 0
-        ? 0.25 + 1.35 * marketNoise - 0.45 * impulse
-        : -rateChange * (3.6 + 1.4 * marketNoise);
-      const market = previous.market * (1 + marketReturn / 100);
-
-      const previousOutput = previous.potential * (1 + previous.gap / 100);
-      const output = potential * (1 + gap / 100);
-      state = { period, spending, potential, gap, inflationPressure, supplyShock, financialStress, inflation, expectations, unemployment, dissatisfaction, market };
-      if (period > 0) gapTotal += Math.abs(gap);
-      report(rate, 100 * (output / previousOutput - 1), marketReturn, event?.id ?? null, financialCrisis);
-      return reports.at(-1);
-    }
-
-    report(config.startingRate, 0.15);
-    for (let period = -2; period <= 0; period++) advance(config.startingRate);
-
-    function finalScore() {
-      if (state.period < config.term) return null;
-      return round(100 / (1 + gapTotal / (2 * config.term)));
-    }
-
-    return { advance, finalScore, effectiveRateFor, history: () => reports.slice() };
+    const levels = { gdp, gdpPerPerson, laborForce: state.laborForce, productivity };
+    reports.push({ period: state.period, published, levels });
+    if (state.period > 0) gapTotal += Math.abs(100 * (gdpPerPerson / state.potentialPerPerson - 1));
+    return published;
   }
 
-  const economy = { config, dateFor, createGame };
-  if (typeof module === "object" && module.exports) module.exports = economy;
-  else root.Economia = economy;
-})(globalThis);
+  function effectiveRateFor(period) {
+    return reports.find(row => row.period === period - config.lag)?.published.rate ?? config.startingRate;
+  }
+
+  function advance(rate) {
+    const previous = state;
+    const period = previous.period + 1;
+    if (period > config.term || replaced) throw new RangeError("The term is over.");
+    if (rate < config.minRate || rate > config.maxRate || !Number.isInteger(rate / config.rateStep)) {
+      throw new RangeError("Invalid policy rate.");
+    }
+
+    let event = null;
+    let impulse = 0;
+    if (period > 0 && events() < config.priceShockChance) {
+      const options = events() < 0.6 ? adverseSupply : favorableSupply;
+      [event, impulse] = options[Math.floor(events() * options.length)];
+    }
+    const financialCrisis = period > 0 && events() < config.crisisChance;
+    const immigrationBan = period > 0 && previous.immigrationQuarters === 0 && events() < config.immigrationChance;
+    const restriction = immigrationBan ? config.immigrationLength : previous.immigrationQuarters;
+    const financialStress = 0.48 * previous.financialStress + (financialCrisis ? 4.1 : 0);
+
+    const spending = fiscalMean + 0.55 * (previous.spending - fiscalMean) + 0.56 * shock();
+    const potentialPerPerson = previous.potentialPerPerson * Math.exp(potentialTrend + 0.0015 * shock());
+    const population = previous.population * Math.exp(populationTrend);
+    const laborForce = previous.laborForce * Math.exp(populationTrend + 0.0004 * shock() - (restriction ? 0.005 : 0));
+    const immigrationQuarters = Math.max(0, restriction - 1);
+    const productivityDeviation = 0.56 * previous.productivityDeviation + 0.28 * shock();
+    const demand = 0.68 * previous.demand + 2.24 - 0.64 * effectiveRateFor(period)
+      + 0.62 * (spending - fiscalMean) - 0.28 * impulse - financialStress + 0.56 * shock();
+
+    let inflationPressure = previous.inflationPressure;
+    for (let month = 1; month <= 3; month++) {
+      const monthlyDemand = previous.demand + (demand - previous.demand) * month / 3;
+      inflationPressure = 0.8 * inflationPressure + 0.2 * monthlyDemand;
+    }
+    const target = config.inflationTarget;
+    const supplyShock = 0.64 * previous.supplyShock + 0.34 * shock() + 0.52 * impulse;
+    const inflation = target + 0.45 * (previous.inflation - target)
+      + 0.43 * (mean(previous.expectations) - target)
+      + 0.24 * inflationPressure + 0.42 * supplyShock + 0.68 * impulse;
+    const expectation = 0.50 * previous.expectations.at(-1) + 0.34 * inflation + 0.16 * target;
+    const expectations = [...previous.expectations.slice(1), expectation];
+    const unemployment = clamp(0.65 * previous.unemployment
+      + 0.35 * (naturalUnemployment - 0.70 * demand) + 0.18 * shock(), 0.5, 30);
+    const costOfLiving = 14 * Math.max(0, inflation - target) + 5 * Math.max(0, -inflation);
+    const jobsPressure = 15 * Math.max(0, unemployment - naturalUnemployment);
+    const dissatisfaction = 0.25 * previous.dissatisfaction + 0.75 * Math.min(100, 13 + costOfLiving + jobsPressure);
+
+    const previousRate = reports.at(-1).published.rate;
+    const rateChange = rate - previousRate;
+    const marketNoise = Math.tanh(shock());
+    const marketReturn = rateChange === 0
+      ? 0.25 + 1.35 * marketNoise - 0.45 * impulse
+      : -rateChange * (3.6 + 1.4 * marketNoise);
+    const market = previous.market * (1 + marketReturn / 100);
+
+    // Judge policy timing against the economy the chair inherited at this meeting.
+    const indicatedRate = clamp(3.5 + 0.8 * (previous.inflation - target) + 0.55 * previous.demand, 0, 12);
+    const distance = rate - indicatedRate;
+    const mismatchDirection = Math.abs(distance) >= 0.75 ? Math.sign(distance) : 0;
+    const policyMismatch = mismatchDirection && Math.sign(previous.policyMismatch) === mismatchDirection
+      ? previous.policyMismatch + mismatchDirection : mismatchDirection;
+    const gettingCloser = Math.abs(distance) < Math.abs(previousRate - indicatedRate) - 0.1;
+    const movedTooSoon = rateChange !== 0 && Math.abs(distance) >= 0.75
+      && Math.abs(distance) > Math.abs(previousRate - indicatedRate) + 0.2;
+    let interview = null;
+    if (period > 0 && (movedTooSoon || (Math.abs(policyMismatch) >= 2 && !gettingCloser)) && events() < 0.20) {
+      interview = (movedTooSoon ? "early-" : "late-") + (distance > 0 ? "tight" : "loose");
+    }
+
+    const review = period > 0 && period < config.term && period % 16 === 0;
+    replaced = review && events() < replacementRisk(dissatisfaction);
+    state = { period, spending, potentialPerPerson, population, laborForce, immigrationQuarters, demand,
+      inflationPressure, supplyShock, financialStress, inflation, expectations, unemployment, productivityDeviation,
+      dissatisfaction, market, policyMismatch };
+    return publish(rate, marketReturn, {event, financialCrisis, immigrationBan, interview, review, replaced});
+  }
+
+  publish(config.startingRate);
+  while (state.period < 0) advance(config.startingRate);
+
+  function finalScore() {
+    if (state.period !== config.term && !replaced) return null;
+    const stability = 100 / (1 + gapTotal / (2 * state.period));
+    const tenure = 0.55 + 0.45 * state.period / config.term;
+    return round(stability * tenure);
+  }
+
+  return { advance, finalScore, effectiveRateFor, history: () => reports.slice(4).map(row => row.published) };
+}
 </script>
+
 <script>
 (function (root) {
   "use strict";
@@ -488,6 +532,9 @@
         "Chip shortage pushes up car and electronics prices",
         "Semiconductor supply disruption raises manufacturing costs",
       ],
+      oilRelief: ["Oil supply recovers, easing fuel prices", "Lower crude prices relieve pressure on costs"],
+      harvestRelief: ["Strong harvests ease food prices", "Grain prices fall after a bumper harvest"],
+      shippingRelief: ["Freight rates fall as shipping bottlenecks clear", "Port traffic normalizes, cutting import costs"],
     },
     inflation: {
       up: ["Annual inflation climbs to {value}", "Prices pick up as annual inflation hits {value}", "Inflation accelerates to {value}"],
@@ -499,10 +546,20 @@
       down: ["Unemployment falls to {value}", "Jobless rate retreats to {value}"],
       steady: ["Unemployment stands at {value}", "Latest labor report puts joblessness at {value}"],
     },
+    immigration: [
+      "President bans immigration, slowing labor-force growth for two years",
+      "White House immigration ban cuts labor-force growth for eight quarters",
+    ],
+    interview: {
+      "early-tight": "Mohamed Ali says the Fed raised rates too early",
+      "early-loose": "Mohamed Ali says the Fed cut rates too early",
+      "late-tight": "Mohamed Ali says the Fed is late to cut rates",
+      "late-loose": "Mohamed Ali says the Fed is late to raise rates",
+    },
     growth: {
-      up: ["Real GDP per capita expands {value} this quarter", "Economy records {value} growth per person"],
-      down: ["Real GDP per capita contracts {value} this quarter", "Output per person shrinks {value}"],
-      steady: ["Real GDP per capita unchanged this quarter"],
+      up: ["Real GDP grows {value} year over year", "Output rises {value} from a year ago"],
+      down: ["Real GDP falls {value} year over year", "Output shrinks {value} from a year ago"],
+      steady: ["Real GDP unchanged from a year ago"],
     },
     markets: {
       cut: ["Stocks rally {value} after Fed rate cut", "Equities jump {value} as Fed lowers rates", "Wall Street gains {value} following rate cut"],
@@ -541,8 +598,10 @@
       : report.dissatisfaction >= 32 ? headlines.public.concerned[mainConcern] : headlines.public.calm;
     const stories = [];
 
+    if (report.replaced) stories.push({ topic: "Fed appointment", headline: "President names a new Fed chair after four-year review" });
     if (report.financialCrisis) stories.push({ topic: "Financial crisis", headline: pick(headlines.financialCrisis) });
     if (report.event) stories.push({ topic: "Supply shock", headline: pick(headlines.shocks[report.event]) });
+    if (report.immigrationBan) stories.push({ topic: "Labor force", headline: pick(headlines.immigration) });
     stories.push(
       { topic: "Prices", headline: pick(headlines.inflation[trend(report.inflation - previous.inflation)], report.inflation.toFixed(2) + "%") },
       { topic: "Jobs", headline: pick(headlines.unemployment[trend(report.unemployment - previous.unemployment)], percent(report.unemployment)) },
@@ -551,6 +610,11 @@
       { topic: "Public mood", headline: pick(publicMood) },
     );
     if (report.inflation >= 3.25) stories.push({ topic: "Economists", headline: pick(headlines.economists) });
+    if (report.productivityGrowth > 2.4 && report.productivityGrowth > previous.productivityGrowth + 0.25) {
+      stories.push({ topic: "Productivity", headline: "Output per worker rises " + percent(report.productivityGrowth) + " from a year ago" });
+    }
+    if (report.interview) stories.push({ topic: "Interview", headline: headlines.interview[report.interview] });
+    if (report.review && !report.replaced) stories.push({ topic: "Fed appointment", headline: "Fed chair keeps the job after four-year review" });
     return stories;
   }
 
@@ -558,10 +622,10 @@
   else root.EconomicNews = { makeEdition };
 })(globalThis);
 </script>
+
 <script>
 "use strict";
 
-const { config, dateFor, createGame } = Economia;
 const { makeEdition } = EconomicNews;
 const get = id => document.getElementById(id);
 const percent = value => value.toFixed(2) + "%";
@@ -612,12 +676,12 @@ function show(id) {
 
 function renderMetrics(container, report) {
   const metrics = [
-    ["GDP growth", signed(report.growth), "Real per capita · quarterly"],
+    ["Real GDP · YoY", signed(report.growth), "Per person " + signed(report.perPersonGrowth)],
     ["Inflation", percent(report.inflation), "Annual · 2% target"],
     ["Unemployment", percent(report.unemployment), "Share of labor force"],
     ["Public discontent", report.dissatisfaction + " / 100", "Higher means worse"],
     ["Stock index", points(report.market), signed(report.marketReturn) + " this quarter"],
-    ["Policy rate", percent(report.rate), "Annual rate"],
+    ["Active labor force", report.laborForce.toFixed(1) + "m", signed(report.laborGrowth) + " YoY"],
   ];
   const tiles = metrics.map(([label, value, note]) => {
     const card = document.createElement("div");
@@ -641,8 +705,8 @@ function showDraft() {
   get("lower").disabled = draft <= config.minRate;
   get("raise").disabled = draft >= config.maxRate;
   get("rate-change").textContent = change === 0
-    ? "Hold the current rate"
-    : (change > 0 ? "Raise" : "Cut") + " by " + Math.abs(change).toFixed(2) + " percentage points";
+    ? "Hold"
+    : (change > 0 ? "Raise" : "Cut") + " " + Math.abs(change).toFixed(2) + " pp";
 }
 
 function openMeeting() {
@@ -689,7 +753,7 @@ function announce() {
     const report = game.advance(rate);
     edition = makeEdition(report, previous);
     setProgress(report.period);
-    const finished = report.period === config.term;
+    const finished = report.replaced || report.period === config.term;
     openNews(finished ? "score" : "meeting", finished ? "View final score" : "Go to Fed meeting");
     get("status").textContent = quarter(report.period) + " complete. The journal is ready.";
   }
@@ -704,7 +768,7 @@ function renderNews() {
 
   const articles = edition.slice(storyIndex, storyIndex + pagesize).map(story => {
     const article = document.createElement("article");
-    const alert = story.topic === "Financial crisis" || story.topic === "Supply shock";
+    const alert = ["Financial crisis", "Supply shock", "Labor force", "Fed appointment"].includes(story.topic);
     article.className = alert ? "card story alert" : "card story";
     const label = document.createElement("p");
     label.className = "kicker";
@@ -737,7 +801,7 @@ function drawChart(canvas, indicator) {
   const context = canvas.getContext("2d");
   if (!context) return;
 
-  const reference = { growth: 0, inflation: 2 }[indicator];
+  const reference = { growth: 0, perPersonGrowth: config.growthTarget, inflation: config.inflationTarget, laborGrowth: 0 }[indicator];
   const reports = game.history();
   const values = reports.map(report => report[indicator]);
   const scale = reference === undefined ? values : [...values, reference];
@@ -819,7 +883,10 @@ function openScore() {
 
   const displayScore = score.toFixed(1);
   const match = chairTiers.find(([minimum]) => Number(displayScore) >= minimum);
+  const report = latest();
   get("final-score").textContent = displayScore;
+  get("term-outcome").textContent = (report.replaced ? "Replaced" : "Term completed")
+    + " after " + report.period + " quarters.";
   get("chair-name").textContent = match[1];
   get("chair-era").textContent = match[2];
   get("tiers").replaceChildren(...chairTiers.map(tier => {
@@ -874,7 +941,7 @@ click("compare-back", () => show("score"));
 click("play-again", restart);
 click("help", () => {
   guideReturn = view;
-  get("restart").hidden = view === "welcome" || latest().period === config.term;
+  get("restart").hidden = view === "welcome" || game.finalScore() !== null;
   show("guide");
 });
 click("restart", () => {
