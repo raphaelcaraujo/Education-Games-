@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forca Ilustrada</title>
+<style>
+  :root{font-family:system-ui,sans-serif;color:#261b42;background:#faf7ff}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  main{width:min(94%,720px);margin:32px auto}
+  section{background:#fff;border:1px solid #dfd2f4;border-radius:22px;padding:20px;text-align:center}
+  h1,h2,p{margin:0 0 12px}
+  h2{font-size:1.2rem}
+  button{cursor:pointer;font:inherit;font-weight:700;border:1px solid #dac7f8;border-radius:10px;background:#f3ebff;color:#50269c;padding:9px 12px}
+  button:hover:not(:disabled){background:#e7d7ff}
+  button:focus-visible{outline:3px solid #6638c4;outline-offset:2px}
+  button:disabled{cursor:default}
+  #picker{max-width:460px;margin:8vh auto}
+  .options{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+  .options button{min-height:60px;flex:1;font-size:1.1rem}
+  .bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  #clue{display:grid;place-items:center;min-height:152px;border-radius:16px;background:#efe4ff;font-size:clamp(72px,16vw,116px);margin-bottom:16px}
+  .tiles,.chunk{display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
+  .tiles{gap:8px;margin-bottom:12px}
+  .tile{display:grid;place-items:center;width:clamp(20px,5vw,35px);height:40px;border-bottom:3px solid #ba9ce6;background:#f8f2ff;border-radius:6px;font-weight:800}
+  .tile.punctuation{width:auto;background:none;border:0}
+  #hearts{color:#ae2457;font-size:1.17rem}
+  #keys{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:6px}
+  #keys button{min-height:40px;padding:0}
+  #keys .hit{background:#ddf5e7;color:#155737}
+  #keys .miss{background:#fde2ec;color:#8b2444;text-decoration:line-through}
+  #message{min-height:1.5em;color:#524463}
+  #rockets{display:block;width:min(240px,100%);height:auto;margin:0 auto 12px;border-radius:10px;image-rendering:pixelated}
+  #still{display:none;margin-bottom:12px;font-size:2rem}
+  #flash{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;background:#d9284f66;animation:pulse .65s ease-out both}
+  #flash span{display:grid;place-items:center;width:80px;height:80px;border-radius:50%;background:#a31d40;color:#fff;font-size:64px;line-height:1}
+  @keyframes pulse{0%,55%{opacity:1}100%{opacity:0}}
+  @media(max-width:540px){
+    #keys{grid-template-columns:repeat(7,minmax(0,1fr))}
+    section{padding:12px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    #flash{animation:none;background:transparent}
+    #rockets{display:none}
+    #still{display:block}
+  }
+</style>
+</head>
+<body>
+<main>
+  <section id="picker" aria-labelledby="pick-title">
+    <h1 id="pick-title">Escolha o idioma</h1>
+    <p lang="en">Choose your language</p>
+    <div class="options">
+      <button type="button" data-language="0" lang="pt-BR">🇧🇷 Português</button>
+      <button type="button" data-language="1" lang="en-US">🇺🇸 English</button>
+    </div>
+  </section>
+
+  <section id="game" aria-labelledby="title" hidden>
+    <h1 id="title" tabindex="-1"></h1>
+    <div class="bar">
+      <strong id="progress"></strong>
+      <button id="change" type="button"></button>
+    </div>
+    <div id="clue" role="img"></div>
+    <div id="tiles" class="tiles" role="group"></div>
+    <div id="celebration" aria-hidden="true" hidden>
+      <img id="rockets" width="240" height="90" alt="">
+      <span id="still">🚀 ✨ 🚀</span>
+    </div>
+    <p id="message" role="status"></p>
+    <h2 id="key-title"></h2>
+    <div id="keys" role="group" aria-labelledby="key-title"></div>
+    <div class="bar" style="margin:16px 0 0">
+      <span id="hearts"></span>
+      <span id="score"></span>
+      <button id="next" type="button"></button>
+    </div>
+  </section>
+</main>
+<div id="flash" aria-hidden="true" hidden><span>×</span></div>
+
+<script>
+const cards = `
+🦊|raposa|fox
+🐱|gato|cat
+🐶|cachorro|dog
+🐰|coelho|rabbit
+🐭|rato|mouse
+🐹|hamster|hamster
+🐻|urso|bear
+🐼|panda|panda
+🐨|coala|koala
+🐯|tigre|tiger
+🦁|leão|lion
+🐮|vaca|cow
+🐷|porco|pig
+🐸|sapo|frog
+🐵|macaco|monkey
+🐔|galinha|chicken
+🐧|pinguim|penguin
+🦆|pato|duck
+🦉|coruja|owl
+🦅|águia|eagle
+🦜|papagaio|parrot
+🐺|lobo|wolf
+🐴|cavalo|horse
+🦓|zebra|zebra
+🦒|girafa|giraffe
+🐘|elefante|elephant
+🦏|rinoceronte|rhinoceros
+🦛|hipopótamo|hippopotamus
+🦘|canguru|kangaroo
+🐑|ovelha|sheep
+🐐|cabra|goat
+🐫|camelo|camel
+🦌|veado|deer
+🐿️|esquilo|squirrel
+🦔|ouriço|hedgehog
+🦇|morcego|bat
+🦥|preguiça|sloth
+🦦|lontra|otter
+🦫|castor|beaver
+🦝|guaxinim|raccoon
+🦍|gorila|gorilla
+🐆|leopardo|leopard
+🐊|crocodilo|crocodile
+🐢|tartaruga|turtle
+🐍|cobra|snake
+🦎|lagarto|lizard
+🐋|baleia|whale
+🐬|golfinho|dolphin
+🦈|tubarão|shark
+🐟|peixe|fish
+🐙|polvo|octopus
+🦀|caranguejo|crab
+🦭|foca|seal
+🐌|caracol|snail
+🦋|borboleta|butterfly
+🐝|abelha|bee
+🐜|formiga|ant
+🐞|joaninha|ladybug
+🦗|grilo|cricket
+🕷️|aranha|spider
+🍎|maçã|apple
+🍌|banana|banana
+🍊|laranja|orange
+🍋|limão|lemon
+🍉|melancia|watermelon
+🍇|uva|grape
+🍓|morango|strawberry
+🍍|abacaxi|pineapple
+🍅|tomate|tomato
+🥕|cenoura|carrot
+🌽|milho|corn
+🥔|batata|potato
+🥦|brócolis|broccoli
+🧅|cebola|onion
+🍞|pão|bread
+🧀|queijo|cheese
+🥚|ovo|egg
+🥛|leite|milk
+🍕|pizza|pizza
+🎂|bolo|cake
+⚽|bola|ball
+🪁|pipa|kite
+🧸|ursinho|teddy bear
+🎈|balão|balloon
+🎁|presente|gift
+🧩|quebra-cabeça|puzzle
+🎲|dado|dice
+🪀|ioiô|yo-yo
+🛹|skate|skateboard
+🪃|bumerangue|boomerang
+🛷|trenó|sled
+🎸|guitarra|guitar
+🎻|violino|violin
+🥁|tambor|drum
+🎹|piano|piano
+🎺|trompete|trumpet
+🎷|saxofone|saxophone
+🎤|microfone|microphone
+📕|livro|book
+✏️|lápis|pencil
+🖊️|caneta|pen
+📓|caderno|notebook
+📏|régua|ruler
+✂️|tesoura|scissors
+🎒|mochila|backpack
+🖍️|giz de cera|crayon
+🖌️|pincel|paintbrush
+🧮|ábaco|abacus
+✉️|envelope|envelope
+📎|clipe|paper clip
+📌|tachinha|pushpin
+🗺️|mapa|map
+🔍|lupa|magnifier
+🔭|telescópio|telescope
+🔬|microscópio|microscope
+🧲|ímã|magnet
+💡|lâmpada|light bulb
+🔦|lanterna|flashlight
+🔋|pilha|battery
+🔌|plugue|plug
+📱|celular|phone
+📷|câmera|camera
+💻|computador|computer
+📺|televisão|television
+📻|rádio|radio
+🎧|fone de ouvido|headphones
+🔔|sino|bell
+⌚|relógio|watch
+⏳|ampulheta|hourglass
+🔑|chave|key
+🔒|cadeado|padlock
+🚪|porta|door
+🪟|janela|window
+🛏️|cama|bed
+🪑|cadeira|chair
+🛋️|sofá|sofa
+🪞|espelho|mirror
+🪴|vaso|flowerpot
+🧹|vassoura|broom
+🧽|esponja|sponge
+🪣|balde|bucket
+🧺|cesta|basket
+🧼|sabonete|soap
+🪥|escova de dentes|toothbrush
+🧴|loção|lotion
+🧻|papel higiênico|toilet paper
+🧦|meias|socks
+👟|tênis|sneaker
+👢|bota|boot
+👕|camiseta|t-shirt
+👖|calça jeans|jeans
+👗|vestido|dress
+🧥|casaco|coat
+🧣|cachecol|scarf
+🧤|luvas|gloves
+🧢|boné|cap
+🎩|cartola|top hat
+🕶️|óculos de sol|sunglasses
+👑|coroa|crown
+💍|anel|ring
+👜|bolsa|purse
+🧳|mala|suitcase
+🌂|guarda-chuva|umbrella
+🥄|colher|spoon
+🍽️|prato|plate
+☕|xícara|cup
+🥣|tigela|bowl
+🍴|talheres|silverware
+🍳|frigideira|frying pan
+🧂|saleiro|salt shaker
+🫖|bule|teapot
+🕯️|vela|candle
+🔨|martelo|hammer
+🪚|serrote|saw
+🔩|parafuso|bolt
+🪜|escada|ladder
+🧰|caixa de ferramentas|toolbox
+🪛|chave de fenda|screwdriver
+🚗|carro|car
+🚌|ônibus|bus
+🚲|bicicleta|bicycle
+🏍️|moto|motorcycle
+🚂|trem|train
+✈️|avião|airplane
+🚁|helicóptero|helicopter
+🚀|foguete|rocket
+🚜|trator|tractor
+🚚|caminhão|truck
+⛵|veleiro|sailboat
+⚓|âncora|anchor
+🛶|canoa|canoe
+🏆|troféu|trophy
+🎨|paleta|palette
+🧶|novelo|yarn
+🪡|agulha|needle
+🧵|linha|thread
+🧷|alfinete|safety pin
+🧯|extintor|fire extinguisher
+🪖|capacete|helmet
+🚦|semáforo|traffic light
+`.trim().split("\n").map(line => line.split("|"));
+
+const rocketGif = "data:image/gif;base64,R0lGODlhMAASAIIAAEIoePXv//99qmTa9//XbAAAAAAAAAAAACH5BAANAAAALAAAAAAwABIAAAiQAAEIHEiwoMGDCBMqXMiwoUODAR5KJEhg4sKIFidWzMixY0KMHkOKHEmyJMSGAgIIMClRgEuXLFOuTPhSJUyEMh++vHlQ5YCfKXHuFAjyYM2XCAME+DlAqVGXNmcq9Am0KICNSpk6hSiAadCLS38qtUp07NieYZuShZh2q8GUZqUSzCp2bUGzZxMS2PsR79qAACH5BAENAAUALAMAAgAoABAAgkIoePXv//99qmTa9//XbAAAAAAAAAAAAAiXAAsIHEhQIIGCCBMqLBBgocOFBx9KJNhwosWLGDNq3JhQQAABHDEKGDkyJEiQC0sKVNnxY0eSKBM2HECToUKYMVfGZFkwQACaA3y+HMhzZs2KMgci7VkAqM2IPoEKXehzac+fNKcq3cq0AMiqXhUitSoQ7EIAAAioRUtVK1GGQnMSRKuWAFuEX+POTbsWgEO/fhXS7SswIAAh+QQBDQAFACwEAAIAKQAQAIJCKHj17///fapk2vf/12wAAAAAAAAAAAAIsQALCBxIsECAgggTKlzIsKFBhxAjSpxYQEAAARQFEqAooGPHjAMtYmT4UWBJhSIRejyZ8OCAlw9RriTo8WLFhQECvByQE2XFiycv7oyp8KBAoy0L7LQ4MOfOnAAY5kSKEIDTlz2PKj0aIGpCjFNvVs06wKDRsz29VgVAoC0AtQSjhiU6cqoAuHHZusUrEIDFrCP7tiXwlu3CqHwHFh6MVy/htwwLH37LWCFkh4kLXi4YEAAh+QQBDQAFACwDAAMAKgAPAIJCKHj17///fapk2vf/12wAAAAAAAAAAAAIpwAJFBhIsKBBggICCDjIsKHDhgIiRnxIsUDChQ8nDtQIUWHBABslYmwIcoDJAiAhijTIkePBAAFMDoCpEuFIlAVk4nSYcifDkid7ooxpkuZDmEJfEp2ZtGdSlkNB3jTo9KdRhwAAENia9ehVhFEtYtXK9enGsDezbiXQ9SGAAm/Hrm07UC3XuAUFEnyLlyHZuwf5EjS7tyLcw34RGzYsuGHfxRUfFwgIACH5BAFGAAUALAMAAQAoABAAgkIoePXv//99qmTa9//XbAAAAAAAAAAAAAizAAsIHEiwIEEBAQQYXMiwIYGCAiJGbMgwQAGECilezLix4MODCQdKnEjR4oCTBSw2HKlQYkiOCwMEODlA5sqLCSMmpJlSo8qeDU2eRCiTpkwAPm02BFD0pEyTAo/efHqRIVOVA1KqpIrUKgACYAF0NYiUasqMTwWMJfs17FqCAIiqVNiWgNi3ZAvghSsWrF2Bde9qFLy0b9iPgPcuVFxQ7GLHMRtrTElY8uTLcK1i3qyXYEAAOw==";
+const $ = id => document.getElementById(id);
+const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const letters = char => char.toUpperCase().normalize("NFD").replace(/\p{M}/gu, "");
+const isLetter = char => /^[A-Z]$/.test(letters(char));
+const names = ["pt-BR", "en-US"];
+const six = 6;
+let lang = 0, deck = [], index = 0, rounds, scores, flashTimer;
+const game = $("game");
+const picker = $("picker");
+const keys = [];
+
+function newRound() {
+  rounds = [0, 1].map(() => ({used: new Set(), errors: 0, result: 0}));
+}
+
+function newGame() {
+  deck = [...cards];
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  index = 0;
+  scores = [0, 0];
+  newRound();
+}
+
+function clearFlash() {
+  clearTimeout(flashTimer);
+  $("flash").hidden = true;
+}
+
+function showPicker() {
+  clearFlash();
+  game.hidden = true;
+  picker.hidden = false;
+  document.documentElement.lang = names[0];
+  picker.querySelector("button").focus();
+}
+
+function render(feedback) {
+  const en = lang === 1;
+  const [image, pt, english] = deck[index];
+  const answer = en ? english : pt;
+  const round = rounds[lang];
+
+  $("title").textContent = en ? "What’s the word?" : "Qual é a palavra?";
+  $("progress").textContent = `${en ? "Round" : "Rodada"} ${index + 1} / ${deck.length}`;
+  $("change").textContent = en ? "Language" : "Idioma";
+  $("clue").textContent = image;
+  $("clue").setAttribute("aria-label", en ? "Picture clue" : "Pista ilustrada");
+  $("key-title").textContent = en ? "Pick a letter" : "Escolha uma letra";
+
+  const tiles = $("tiles");
+  tiles.replaceChildren();
+  const visible = [];
+  for (const word of answer.toUpperCase().split(" ")) {
+    const chunk = document.createElement("div");
+    chunk.className = "chunk";
+    for (const char of word) {
+      const tile = document.createElement("span");
+      const isPunctuation = !isLetter(char);
+      tile.className = isPunctuation ? "tile punctuation" : "tile";
+      tile.textContent = isPunctuation || round.result || round.used.has(letters(char)) ? char : "";
+      visible.push(tile.textContent || (en ? "blank" : "em branco"));
+      chunk.append(tile);
+    }
+    tiles.append(chunk);
+  }
+  tiles.setAttribute("aria-label", visible.join(", "));
+
+  const remaining = six - round.errors;
+  $("hearts").textContent = "♥".repeat(remaining) + "♡".repeat(round.errors);
+  $("hearts").setAttribute("aria-label", en ? `${remaining} tries left` : `${remaining} tentativas restantes`);
+  $("score").textContent = en ? `Solved: ${scores[lang]}` : `Acertos: ${scores[lang]}`;
+
+  for (const button of keys) {
+    const letter = button.textContent;
+    const used = round.used.has(letter);
+    button.disabled = used || round.result !== 0;
+    button.className = used ? (letters(answer).includes(letter) ? "hit" : "miss") : "";
+  }
+
+  const won = round.result === 1;
+  const celebration = $("celebration");
+  if (won && celebration.hidden) $("rockets").src = rocketGif;
+  if (!won && !celebration.hidden) $("rockets").removeAttribute("src");
+  celebration.hidden = !won;
+
+  const count = [...answer].filter(isLetter).length;
+  $("message").textContent = won
+    ? (en ? `Great job! You spelled ${answer}!` : `Parabéns! Você soletrou ${answer}!`)
+    : round.result === -1
+      ? (en ? `Good try! The word was ${answer}. Let’s try another!` : `Boa tentativa! A palavra era ${answer}. Vamos tentar outra?`)
+      : feedback || (en ? `The word has ${count} letters.` : `A palavra tem ${count} letras.`);
+
+  $("next").textContent = index === deck.length - 1
+    ? (en ? "Play again" : "Jogar de novo")
+    : round.result
+      ? (en ? "Next word" : "Próxima palavra")
+      : (en ? "Skip word" : "Pular palavra");
+}
+
+function guess(letter) {
+  if (game.hidden) return;
+  const en = lang === 1;
+  const round = rounds[lang];
+  if (round.result || round.used.has(letter)) return;
+
+  const answer = letters(deck[index][lang + 1]);
+  round.used.add(letter);
+  const hit = answer.includes(letter);
+
+  if (!hit) {
+    round.errors++;
+    if ($("flash").hidden) {
+      $("flash").hidden = false;
+      flashTimer = setTimeout(clearFlash, 650);
+    }
+  }
+  if ([...answer].filter(isLetter).every(char => round.used.has(char))) {
+    round.result = 1;
+    scores[lang]++;
+    clearFlash();
+  } else if (round.errors === six) {
+    round.result = -1;
+  }
+
+  const feedback = hit
+    ? (en ? `Nice! You found ${letter}.` : `Boa! Você encontrou a letra ${letter}.`)
+    : (en ? `Good try with ${letter}! Pick another letter.` : `Boa tentativa com ${letter}! Escolha outra letra.`);
+  render(feedback);
+}
+
+for (const letter of alphabet) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = letter;
+  button.addEventListener("click", () => guess(letter));
+  $("keys").append(button);
+  keys.push(button);
+}
+
+for (const button of document.querySelectorAll("[data-language]")) {
+  button.addEventListener("click", () => {
+    lang = Number(button.dataset.language);
+    if (!deck.length) newGame();
+    document.documentElement.lang = names[lang];
+    picker.hidden = true;
+    game.hidden = false;
+    render();
+    $("title").focus();
+  });
+}
+
+$("change").addEventListener("click", showPicker);
+$("next").addEventListener("click", () => {
+  clearFlash();
+  if (index === deck.length - 1) {
+    deck = [];
+    showPicker();
+    return;
+  }
+  index++;
+  newRound();
+  render();
+});
+
+document.addEventListener("keydown", event => {
+  if (event.ctrlKey || event.altKey || event.metaKey || event.repeat || event.isComposing) return;
+  if (event.key.length === 1 && isLetter(event.key)) guess(letters(event.key));
+});
+</script>
+</body>
+</html>
